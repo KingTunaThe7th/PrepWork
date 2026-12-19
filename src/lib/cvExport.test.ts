@@ -1,7 +1,8 @@
 import { Packer } from 'docx'
+import { strFromU8, unzipSync } from 'fflate'
 import { describe, expect, it } from 'vitest'
 import { CV_ROLES } from '../data/cv'
-import type { Attempt, CvDocument, CvProfile } from '../types'
+import type { Attempt, CvDocument, CvProfile, CvTemplateId } from '../types'
 import { createCvDocument, cvFileName, cvToDocxBlob, cvToMarkdown } from './cvExport'
 import { extractTextFromDocx } from './cvImport'
 import { buildTailoredCv } from './cvTailor'
@@ -10,6 +11,7 @@ import { DEFAULT_CV_PROFILE } from './storage'
 const profile: CvProfile = {
   ...DEFAULT_CV_PROFILE,
   name: 'Alex Rivera',
+  headline: 'Front-End Developer',
   email: 'alex.rivera@example.com',
   location: 'Example City, Exampleland',
   phone: '+1 555 010 0198',
@@ -137,7 +139,23 @@ describe('cvToMarkdown', () => {
       expect(markdown).not.toContain(`## ${heading}`)
     }
     expect(markdown).toContain('# Alex Rivera')
-    expect(markdown).toContain('**Front-End Developer | UI/UX Focus**')
+    expect(markdown).toContain('**Front-End Developer**')
+  })
+
+  it('omits the headline when the profile has none and never prints the target role', () => {
+    const blankHeadline = sampleCv({ headline: '', targetRole: 'qa' })
+    const markdown = cvToMarkdown(blankHeadline)
+    expect(markdown.startsWith('# Alex Rivera\n\nExample City, Exampleland')).toBe(true)
+    expect(markdown).not.toContain('Front-End Developer (UI/UX focus)')
+    expect(markdown).not.toContain('QA / Test Engineer')
+    expect(markdown).not.toContain('Detail-Driven')
+
+    // Switching target roles keeps the user's own headline.
+    for (const targetRole of ['frontend', 'ux', 'qa', 'accessibility'] as const) {
+      const withHeadline = cvToMarkdown(sampleCv({ targetRole }))
+      expect(withHeadline).toContain('**Front-End Developer**')
+      expect(withHeadline).not.toContain(CV_ROLES[targetRole].label)
+    }
   })
 
   it('includes the developing line when it is present', () => {
@@ -205,8 +223,9 @@ describe('docx export', () => {
     expect(buffer[1]).toBe(0x4b)
 
     const text = extractTextFromDocx(new Uint8Array(buffer))
-    expect(text).toContain('Alex Rivera')
-    expect(text).toContain('Front-End Developer | UI/UX Focus')
+    // The default Classic template uppercases the name and headline.
+    expect(text).toContain('ALEX RIVERA')
+    expect(text).toContain('FRONT-END DEVELOPER')
     expect(text).toContain('PROFESSIONAL SUMMARY')
     expect(text).toContain('TECHNICAL SKILLS')
     expect(text).toContain('EXPERIENCE')
@@ -216,23 +235,72 @@ describe('docx export', () => {
     expect(text).toContain('LANGUAGES')
     expect(text).not.toMatch(/https?:\/\//)
     expect(text).not.toMatch(/%/)
+    expect(text).not.toContain('QA / Test Engineer')
   })
 
-  it('omits empty sections from the Word file', async () => {
-    const cv = sampleCv({}, {
-      summary: '',
-      skillGroups: [],
-      development: [],
-      experience: [],
-      education: [],
-      languages: [],
-      extraSections: [],
-    })
+  it('omits empty sections and an empty headline from the Word file', async () => {
+    const cv = sampleCv(
+      { headline: '' },
+      {
+        summary: '',
+        skillGroups: [],
+        development: [],
+        experience: [],
+        education: [],
+        languages: [],
+        extraSections: [],
+      },
+    )
     const buffer = await Packer.toBuffer(createCvDocument(cv))
     const text = extractTextFromDocx(new Uint8Array(buffer))
-    expect(text).toContain('Alex Rivera')
-    for (const heading of ['PROFESSIONAL SUMMARY', 'TECHNICAL SKILLS', 'EXPERIENCE', 'EDUCATION', 'LANGUAGES']) {
+    expect(text).toContain('ALEX RIVERA')
+    for (const heading of [
+      'FRONT-END DEVELOPER',
+      'PROFESSIONAL SUMMARY',
+      'TECHNICAL SKILLS',
+      'EXPERIENCE',
+      'EDUCATION',
+      'LANGUAGES',
+    ]) {
       expect(text).not.toContain(heading)
+    }
+  })
+
+  it('styles the Word export with each template’s fonts, colours, and spacing', async () => {
+    const xmlFor = async (template: CvTemplateId) => {
+      const buffer = await Packer.toBuffer(createCvDocument(sampleCv({ template })))
+      const files = unzipSync(new Uint8Array(buffer), {
+        filter: (file) => file.name === 'word/document.xml',
+      })
+      return strFromU8(files['word/document.xml'])
+    }
+    const classic = await xmlFor('classic')
+    expect(classic).toContain('Georgia')
+    expect(classic).toContain('1F3A5F')
+    expect(classic).toMatch(/w:jc w:val="center"/)
+
+    const modern = await xmlFor('modern')
+    expect(modern).toContain('Calibri')
+    expect(modern).toContain('B93C14')
+    expect(modern).not.toContain('Georgia')
+    expect(modern).not.toContain('1F3A5F')
+
+    const editorial = await xmlFor('editorial')
+    expect(editorial).toContain('Georgia')
+    expect(editorial).toContain('9A3412')
+    expect(editorial).toMatch(/<w:i\/>/)
+    expect(modern).not.toMatch(/<w:i\/>/)
+
+    const compact = await xmlFor('compact')
+    expect(compact).toContain('0F6F68')
+    expect(compact).toContain('CFE5E2')
+    expect(compact).toMatch(/w:top="620"/)
+
+    for (const xml of [classic, modern, editorial, compact]) {
+      expect(xml).toContain('Northwind Studio')
+      expect(xml).not.toContain('QA / Test Engineer')
+      expect(xml).not.toContain('UI/UX Designer')
+      expect(xml).not.toContain('Accessibility-Focused')
     }
   })
 

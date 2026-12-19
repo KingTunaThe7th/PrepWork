@@ -6,10 +6,14 @@ export function CvPaper({ cv }: { cv: TailoredCv }) {
   const skillGroups = cv.skillGroups.filter((group) => group.items.length > 0)
 
   return (
-    <article className="cv-paper" aria-label={`CV preview for ${cv.name}`}>
+    <article
+      className="cv-paper"
+      data-template={cv.template}
+      aria-label={`CV preview for ${cv.name}`}
+    >
       <header className="cv-head">
         <h2 className="cv-name">{cv.name}</h2>
-        <p className="cv-headline">{cv.headline}</p>
+        {cv.headline ? <p className="cv-headline">{cv.headline}</p> : null}
         {contact.length > 0 ? (
           <p className="cv-contact">
             {contact.map((item, index) => (

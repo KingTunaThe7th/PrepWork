@@ -316,9 +316,16 @@ test.describe('PrepWork desktop flows', () => {
 
     const paper = page.locator('.cv-paper')
     await expect(paper).toBeVisible()
-    const text = (await paper.innerText()).replace(/\s+/g, ' ')
+    await expect(paper).toHaveAttribute('data-template', 'classic')
+    await expect(page.getByRole('radio', { name: /Classic/ })).toBeChecked()
+    // Read textContent (not innerText) so CSS text-transform does not affect comparisons.
+    const readPaper = async () => ((await paper.textContent()) ?? '').replace(/\s+/g, ' ').trim()
+    const text = await readPaper()
     expect(text).toContain('Alex Rivera')
-    expect(text).toContain('Front-End Developer | UI/UX Focus')
+    // The uploaded CV's own headline is used; the target role is never printed.
+    expect(text).toContain('Front-End Developer')
+    expect(text).not.toContain('Front-End Developer (UI/UX focus)')
+    expect(text).not.toContain('QA / Test Engineer')
     expect(text).toContain('Example City, Exampleland')
     expect(text).toContain('alex.rivera@example.com')
     expect(text).toContain('+1 555 010 0198')
@@ -341,6 +348,7 @@ test.describe('PrepWork desktop flows', () => {
 
     // Contact fields are seeded from the uploaded CV and stay editable.
     await expect(page.locator('#cv-name')).toHaveValue('Alex Rivera')
+    await expect(page.locator('#cv-headline-input')).toHaveValue('Front-End Developer')
     await expect(page.locator('#cv-email')).toHaveValue('alex.rivera@example.com')
     await expect(page.locator('#cv-phone')).toHaveValue('+1 555 010 0198')
     await expect(page.locator('#cv-location')).toHaveValue('Example City, Exampleland')
@@ -348,19 +356,46 @@ test.describe('PrepWork desktop flows', () => {
       'Built responsive marketing pages',
     )
 
-    // The uploaded CV survives a reload.
+    // Templates: all four styles are selectable and only change the presentation.
+    const templateOption = (name: string) => page.locator('.template-option').filter({ hasText: name })
+    const beforeTemplate = await readPaper()
+    for (const name of ['Modern', 'Editorial', 'Compact']) {
+      await templateOption(name).click()
+      await expect(paper).toHaveAttribute('data-template', name.toLowerCase())
+      await expect(page.getByRole('radio', { name: new RegExp(name) })).toBeChecked()
+      await expect(page.getByRole('heading', { name: `${name} template` })).toBeVisible()
+      expect(await readPaper()).toBe(beforeTemplate)
+    }
+    await templateOption('Modern').click()
+    await expect(paper).toHaveAttribute('data-template', 'modern')
+    await expect(page.getByRole('heading', { name: 'Modern template' })).toBeVisible()
+
+    // The uploaded CV and the chosen template survive a reload.
     await page.reload()
     await expect(page.locator('.cv-file-name')).toHaveText('alex-rivera-cv.docx')
     await expect(paper).toBeVisible()
+    await expect(paper).toHaveAttribute('data-template', 'modern')
     await expect(page.locator('#cv-role')).toHaveValue('frontend')
+    await expect(page.locator('#cv-headline-input')).toHaveValue('Front-End Developer')
 
-    // Role switch changes the headline and leads with QA-relevant experience.
+    // Role switch re-emphasises experience, but never injects or changes the headline.
     await page.locator('#cv-role').selectOption('qa')
-    await expect(paper.locator('.cv-headline')).toHaveText('QA / Test Engineer | Detail-Driven')
+    await expect(page.locator('#cv-headline-input')).toHaveValue('Front-End Developer')
+    await expect(paper.locator('.cv-headline')).toHaveText('Front-End Developer')
     await expect(paper.locator('.cv-job').first().locator('.cv-bullets li').first()).toContainText(
       'Wrote Vitest unit tests',
     )
-    expect((await paper.innerText()).replace(/\s+/g, ' ')).not.toContain('PrepWork')
+    const afterRoleSwitch = await readPaper()
+    expect(afterRoleSwitch).not.toContain('PrepWork')
+    expect(afterRoleSwitch).not.toContain('QA / Test Engineer')
+    expect(afterRoleSwitch).not.toContain('Detail-Driven')
+    expect(afterRoleSwitch).not.toContain('Accessibility-Focused')
+
+    // Headline is the user's own text: clearing removes it from the CV, typing adds it back.
+    await page.locator('#cv-headline-input').fill('')
+    await expect(paper.locator('.cv-headline')).toHaveCount(0)
+    await page.locator('#cv-headline-input').fill('Product-minded Developer')
+    await expect(paper.locator('.cv-headline')).toHaveText('Product-minded Developer')
 
     // Editing the phone updates the preview; clearing it removes it.
     await page.locator('#cv-phone').fill('')
@@ -377,7 +412,7 @@ test.describe('PrepWork desktop flows', () => {
     await page.locator('.switch-card').click()
     await expect(toggle).toBeChecked()
     await expect(paper).toContainText('Currently strengthening:')
-    expect((await paper.innerText()).replace(/\s+/g, ' ')).not.toMatch(/%/)
+    expect(await readPaper()).not.toMatch(/%/)
     await page.locator('.switch-card').click()
     await expect(toggle).not.toBeChecked()
     await expect(paper).not.toContainText('Currently strengthening:')
@@ -402,9 +437,14 @@ test.describe('PrepWork desktop flows', () => {
     const documentXml = strFromU8(unzipSync(new Uint8Array(docxBytes))['word/document.xml'])
     const docxText = documentXml.replace(/<\/w:p>/g, '\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&')
     expect(docxText).toContain('Alex Rivera')
-    expect(docxText).toContain('QA / Test Engineer | Detail-Driven')
+    expect(docxText).toContain('Product-minded Developer')
     expect(docxText).toContain('Northwind Studio')
     expect(docxText).toContain('PROJECTS')
+    // The Word file follows the Modern template’s Word styling and never prints the role.
+    expect(documentXml).toContain('Calibri')
+    expect(documentXml).toContain('B93C14')
+    expect(docxText).not.toContain('QA / Test Engineer')
+    expect(docxText).not.toContain('Detail-Driven')
     expect(docxText).not.toMatch(/%/)
     expect(docxText).not.toMatch(/https?:\/\//)
     expect(docxText).not.toContain('linkedin')
@@ -416,9 +456,10 @@ test.describe('PrepWork desktop flows', () => {
     expect(md.suggestedFilename()).toBe('Alex_Rivera_CV_QA.md')
     const mdText = readFileSync((await md.path())!, 'utf8')
     expect(mdText).toContain('# Alex Rivera')
-    expect(mdText).toContain('**QA / Test Engineer | Detail-Driven**')
+    expect(mdText).toContain('**Product-minded Developer**')
     expect(mdText).toContain('## Experience')
     expect(mdText).toContain('## Projects')
+    expect(mdText).not.toContain('QA / Test Engineer')
     expect(mdText).not.toMatch(/%/)
     expect(mdText).not.toMatch(/https?:\/\//)
     expect(mdText).not.toContain('linkedin')
@@ -455,9 +496,13 @@ test.describe('PrepWork desktop flows', () => {
     const paper = page.locator('.cv-paper')
     await expect(paper).toBeVisible()
     await expect(page.locator('#cv-role')).toHaveValue('qa')
-    await expect(paper.locator('.cv-headline')).toHaveText('QA / Test Engineer | Detail-Driven')
-    const text = (await paper.innerText()).replace(/\s+/g, ' ')
+    // The CV shows its own "QA Engineer" headline — not the target role label.
+    await expect(page.locator('#cv-headline-input')).toHaveValue('QA Engineer')
+    await expect(paper.locator('.cv-headline')).toHaveText('QA Engineer')
+    const text = ((await paper.textContent()) ?? '').replace(/\s+/g, ' ').trim()
     expect(text).toContain('Jordan Blake')
+    expect(text).not.toContain('QA / Test Engineer')
+    expect(text).not.toContain('Detail-Driven')
     expect(text).toContain('jordan.blake@example.com')
     expect(text).toContain('+1 555 010 0199')
     expect(text).toContain('Brightline Labs')
@@ -470,6 +515,7 @@ test.describe('PrepWork desktop flows', () => {
     await expect(page.locator('#cv-email')).toHaveValue('jordan.blake@example.com')
     await expect(page.locator('#cv-phone')).toHaveValue('+1 555 010 0199')
     await expect(paper.locator('a')).toHaveCount(0)
+    await expect(paper).toHaveAttribute('data-template', 'classic')
 
     // Unsupported files show an error and leave the current CV untouched.
     await page.locator('#cv-file-input-replace').setInputFiles({
@@ -481,7 +527,10 @@ test.describe('PrepWork desktop flows', () => {
     await expect(page.locator('.cv-file-name')).toHaveText('jordan-blake-cv.pdf')
     await expect(paper).toBeVisible()
 
-    // Replace with a Markdown version.
+    // Choose a template, then replace the CV with a Markdown version.
+    await page.locator('.template-option').filter({ hasText: 'Compact' }).click()
+    await expect(paper).toHaveAttribute('data-template', 'compact')
+
     const updatedMd = `# Jordan Blake
 
 **Senior QA Engineer**
@@ -516,9 +565,15 @@ Example University - 2022
     })
     await expect(page.locator('.cv-file-name')).toHaveText('jordan-blake-updated.md')
     await expect(page.getByRole('status').filter({ hasText: 'Imported jordan-blake-updated.md' })).toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: 'Imported jordan-blake-cv.pdf' })).toHaveCount(0)
+    // Replacing the file keeps the chosen template and seeds the new headline.
+    await expect(paper).toHaveAttribute('data-template', 'compact')
+    await expect(page.locator('#cv-headline-input')).toHaveValue('Senior QA Engineer')
+    await expect(paper.locator('.cv-headline')).toHaveText('Senior QA Engineer')
     await expect(paper).toContainText('QA engineer focused on release quality and test automation.')
     await expect(paper).not.toContainText('Detail-driven QA engineer')
     await expect(paper).toContainText('jordan.blake@example.com')
+    await expect(paper).not.toContainText('QA / Test Engineer')
 
     // Removing asks for confirmation: cancel keeps the CV, confirming clears it.
     await page.getByRole('button', { name: 'Remove CV' }).click()
@@ -539,6 +594,8 @@ Example University - 2022
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('prepwork:v1') ?? '{}'))
     expect(stored.cvDocument).toBeNull()
     expect(stored.cvProfile.name).toBe('')
+    expect(stored.cvProfile.headline).toBe('')
+    expect(stored.cvProfile.template).toBe('classic')
     await expectNoAxeViolations(page, 'CV Studio after removal')
   })
 
@@ -613,5 +670,14 @@ test.describe('PrepWork mobile', () => {
     )
     expect(previewOverflow).toBeLessThanOrEqual(1)
     await expectNoAxeViolations(page, 'mobile CV Studio preview')
+
+    // Template picker works on mobile too and Compact does not overflow.
+    await page.locator('.template-option').filter({ hasText: 'Compact' }).click()
+    await expect(page.locator('.cv-paper')).toHaveAttribute('data-template', 'compact')
+    const compactOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    )
+    expect(compactOverflow).toBeLessThanOrEqual(1)
+    await expectNoAxeViolations(page, 'mobile CV Studio compact preview')
   })
 })

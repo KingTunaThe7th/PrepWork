@@ -82,6 +82,7 @@ export default function App() {
       cvProfile: {
         ...current.cvProfile,
         name: document.name,
+        headline: document.headline,
         email: document.email,
         location: document.location,
         phone: document.phone,

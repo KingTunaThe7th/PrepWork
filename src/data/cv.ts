@@ -6,13 +6,12 @@ export interface CvRole {
   shortLabel: string
   /** Filename suffix used for exports. */
   fileLabel: string
-  /** Headline written under the candidate's name for this target role. */
-  headline: string
 }
 
 /**
- * Generic target-role definitions. These contain no personal data: they only
- * describe the role a user is tailoring their own uploaded CV towards.
+ * Generic target-role definitions. These contain no personal data and no
+ * headline: a role only decides which skills and experience bullets lead,
+ * and is never printed on the CV.
  */
 export const CV_ROLES: Record<CvRoleId, CvRole> = {
   frontend: {
@@ -20,28 +19,24 @@ export const CV_ROLES: Record<CvRoleId, CvRole> = {
     label: 'Front-End Developer (UI/UX focus)',
     shortLabel: 'Front-End · UI/UX',
     fileLabel: 'Frontend',
-    headline: 'Front-End Developer | UI/UX Focus',
   },
   ux: {
     id: 'ux',
     label: 'UI/UX Designer',
     shortLabel: 'UI/UX Design',
     fileLabel: 'UIUX',
-    headline: 'UI/UX Designer | Front-End Literate',
   },
   qa: {
     id: 'qa',
     label: 'QA / Test Engineer',
     shortLabel: 'QA & Testing',
     fileLabel: 'QA',
-    headline: 'QA / Test Engineer | Detail-Driven',
   },
   accessibility: {
     id: 'accessibility',
     label: 'Accessibility-Focused Front-End Developer',
     shortLabel: 'Front-End · Accessibility',
     fileLabel: 'Accessibility',
-    headline: 'Front-End Developer | Accessibility Focus',
   },
 }
 

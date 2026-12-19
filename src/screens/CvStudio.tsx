@@ -6,6 +6,7 @@ import {
   Download,
   FileText,
   Info,
+  LayoutTemplate,
   Printer,
   ShieldCheck,
   Sparkles,
@@ -14,6 +15,7 @@ import {
   Upload,
 } from 'lucide-react'
 import { CV_ROLES, CV_ROLE_LIST } from '../data/cv'
+import { CV_TEMPLATES, getCvTemplate } from '../data/cvTemplates'
 import { TOPIC_BY_ID } from '../data/topics'
 import { buildTailoredCv } from '../lib/cvTailor'
 import {
@@ -82,6 +84,7 @@ export function CvStudio({
     [profile, document, latestAttempt],
   )
   const band = latestAttempt ? getBand(latestAttempt.weightedPercent) : null
+  const template = getCvTemplate(profile.template)
 
   const handleFile = async (file: File | null | undefined) => {
     if (!file) return
@@ -340,8 +343,9 @@ export function CvStudio({
             <Sparkles size={19} aria-hidden="true" />
             <p>
               <strong>No quiz result yet.</strong> Your CV is shown with{' '}
-              {CV_ROLES[profile.targetRole].label} emphasis. Take a quick check and the summary,
-              skill order, and optional “Currently strengthening” line will adapt to your result.
+              {CV_ROLES[profile.targetRole].label} emphasis on skills and experience. Take a quick
+              check and the summary, skill order, and optional “Currently strengthening” line will
+              adapt to your result.
             </p>
           </div>
           <a className="btn btn-primary btn-sm" href="#/practice">
@@ -408,6 +412,56 @@ export function CvStudio({
             <p className="field-hint">
               <ShieldCheck size={14} aria-hidden="true" /> The parsed CV stays in this browser.
               Remove it any time; your original file is not changed.
+            </p>
+          </section>
+
+          <section className="card control-card" aria-labelledby="template-title">
+            <h2 id="template-title" className="control-title">
+              <LayoutTemplate size={17} aria-hidden="true" /> Template
+            </h2>
+            <fieldset className="template-fieldset">
+              <legend className="sr-only">CV template</legend>
+              <div className="template-grid">
+                {CV_TEMPLATES.map((item) => {
+                  const selected = profile.template === item.id
+                  return (
+                    <label
+                      key={item.id}
+                      className={`template-option${selected ? ' is-selected' : ''}`}
+                      title={item.description}
+                    >
+                      <input
+                        type="radio"
+                        className="sr-only"
+                        name="cv-template"
+                        value={item.id}
+                        checked={selected}
+                        onChange={() => update({ template: item.id })}
+                      />
+                      <span className="template-preview" data-template={item.id} aria-hidden="true">
+                        <span className="tp-name">Aa</span>
+                        <span className="tp-rule" />
+                        <span className="tp-line" />
+                        <span className="tp-line tp-line-short" />
+                        <span className="tp-line" />
+                      </span>
+                      <span className="template-copy">
+                        <span className="template-name">{item.name}</span>
+                        <span className="template-tagline">{item.tagline}</span>
+                      </span>
+                      {selected ? (
+                        <span className="template-check" aria-hidden="true">
+                          <Check size={12} strokeWidth={3} />
+                        </span>
+                      ) : null}
+                    </label>
+                  )
+                })}
+              </div>
+            </fieldset>
+            <p className="field-hint">
+              Single-column and ATS-friendly. A template changes typography, spacing, and accent
+              colour — never your content. The .docx export follows the same font and accent.
             </p>
           </section>
 
@@ -497,8 +551,8 @@ export function CvStudio({
               </select>
             </label>
             <p className="field-hint">
-              Changes the headline, the order of skill groups, and which skills and experience
-              bullets lead. Your facts and wording stay as uploaded.
+              Used only to prioritise skill groups and experience bullets. It is never printed on
+              your CV — add or edit your own headline under Contact details.
             </p>
           </section>
 
@@ -507,7 +561,7 @@ export function CvStudio({
               Contact details
             </h2>
             <div className="field-grid">
-              <label className="field" htmlFor="cv-name">
+              <label className="field field-wide" htmlFor="cv-name">
                 <span className="field-label">Full name</span>
                 <input
                   id="cv-name"
@@ -516,6 +570,16 @@ export function CvStudio({
                   autoComplete="name"
                   value={profile.name}
                   onChange={(event) => update({ name: event.target.value })}
+                />
+              </label>
+              <label className="field field-wide" htmlFor="cv-headline-input">
+                <span className="field-label">Headline (optional)</span>
+                <input
+                  id="cv-headline-input"
+                  className="text-input"
+                  type="text"
+                  value={profile.headline}
+                  onChange={(event) => update({ headline: event.target.value })}
                 />
               </label>
               <label className="field field-wide" htmlFor="cv-email">
@@ -554,7 +618,8 @@ export function CvStudio({
             </div>
             <p className="field-hint">
               <ShieldCheck size={14} aria-hidden="true" /> Parsed from your uploaded CV and editable
-              here. These details stay in this browser and appear only in files you export.
+              here. The headline is your own words — the target role is never printed. These details
+              stay in this browser and appear only in files you export.
             </p>
           </section>
 
@@ -631,8 +696,8 @@ export function CvStudio({
             </p>
             <p className="field-hint">
               The .docx is single-column with standard headings and selectable text for applicant
-              tracking systems. For PDF, enable “Background graphics” only if you want the accent
-              colour.
+              tracking systems, styled with the selected template’s font and accent. For PDF, enable
+              “Background graphics” only if you want the accent colour.
             </p>
           </section>
 
@@ -668,7 +733,7 @@ export function CvStudio({
             <div>
               <p className="eyebrow">Live preview</p>
               <h2 id="preview-title" className="section-title">
-                {tailored.cv.roleLabel}
+                {template.name} template
               </h2>
             </div>
             <span className="preview-meta">

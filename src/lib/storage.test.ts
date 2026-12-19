@@ -100,10 +100,12 @@ describe('defaults', () => {
     expect(createDefaultState('dark').settings.theme).toBe('dark')
     expect(DEFAULT_CV_PROFILE).toEqual({
       name: '',
+      headline: '',
       email: '',
       location: '',
       phone: '',
       targetRole: 'frontend',
+      template: 'classic',
       showDeveloping: false,
     })
   })
@@ -131,9 +133,11 @@ describe('saveState and loadState', () => {
       cvProfile: {
         ...DEFAULT_CV_PROFILE,
         name: 'Alex Rivera',
+        headline: 'Front-End Developer',
         email: 'alex.rivera@example.com',
         phone: '+1 555 010 0198',
         targetRole: 'qa',
+        template: 'modern',
         showDeveloping: true,
       },
       cvDocument: makeDocument(),
@@ -252,10 +256,12 @@ describe('saveState and loadState', () => {
         settings: { theme: 'neon' },
         cvProfile: {
           name: 42,
+          headline: null,
           email: 'alex@example.com',
           location: 'Example City',
           phone: null,
           targetRole: 'astronaut',
+          template: 'neon',
           showDeveloping: 'yes',
         },
         cvDocument: { fileName: 'missing-fields.docx' },
@@ -282,10 +288,12 @@ describe('saveState and loadState', () => {
     expect(loaded.settings.theme).toBe('light')
     expect(loaded.cvProfile).toEqual({
       name: DEFAULT_CV_PROFILE.name,
+      headline: DEFAULT_CV_PROFILE.headline,
       email: 'alex@example.com',
       location: 'Example City',
       phone: DEFAULT_CV_PROFILE.phone,
       targetRole: 'frontend',
+      template: 'classic',
       showDeveloping: false,
     })
     // A document with just a filename is still a valid, if sparse, upload.

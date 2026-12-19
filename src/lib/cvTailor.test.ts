@@ -33,6 +33,7 @@ function profile(overrides: Partial<CvProfile> = {}): CvProfile {
   return {
     ...DEFAULT_CV_PROFILE,
     name: 'Alex Rivera',
+    headline: 'Front-End Developer',
     email: 'alex.rivera@example.com',
     location: 'Example City, Exampleland',
     ...overrides,
@@ -199,7 +200,9 @@ describe('buildTailoredCv from an uploaded CV', () => {
     expect(cv.roleId).toBe('frontend')
     expect(cv.roleLabel).toBe(CV_ROLES.frontend.label)
     expect(cv.fileLabel).toBe('Frontend')
-    expect(cv.headline).toBe(CV_ROLES.frontend.headline)
+    expect(cv.template).toBe('classic')
+    // Headline comes from the user's own profile, never from the target role.
+    expect(cv.headline).toBe('Front-End Developer')
     expect(cv.name).toBe('Alex Rivera')
     expect(cv.email).toBe('alex.rivera@example.com')
     expect(cv.location).toBe('Example City, Exampleland')
@@ -228,17 +231,28 @@ describe('buildTailoredCv from an uploaded CV', () => {
     const doc = makeDoc()
     const blank = buildTailoredCv({ profile: DEFAULT_CV_PROFILE, document: doc, attempt: null })!
     expect(blank.cv.name).toBe('Alex Rivera')
+    expect(blank.cv.headline).toBe('')
     expect(blank.cv.email).toBe('')
     expect(blank.cv.phone).toBe('')
     expect(blank.cv.location).toBe('')
+    expect(blank.cv.template).toBe('classic')
     expect(blank.cv.development).toEqual(doc.development)
 
     const override = buildTailoredCv({
-      profile: profile({ name: '  Alex R.  ', email: ' alex@work.example ', phone: '  +1 555 010 0000  ', location: ' Remote ' }),
+      profile: profile({
+        name: '  Alex R.  ',
+        headline: '  Product-minded Developer  ',
+        email: ' alex@work.example ',
+        phone: '  +1 555 010 0000  ',
+        location: ' Remote ',
+        template: 'modern',
+      }),
       document: doc,
       attempt: null,
     })!
     expect(override.cv.name).toBe('Alex R.')
+    expect(override.cv.headline).toBe('Product-minded Developer')
+    expect(override.cv.template).toBe('modern')
     expect(override.cv.email).toBe('alex@work.example')
     expect(override.cv.phone).toBe('+1 555 010 0000')
     expect(override.cv.location).toBe('Remote')
@@ -461,17 +475,17 @@ describe('buildTailoredCv with a result', () => {
 })
 
 describe('role variants', () => {
-  it('offers four role profiles with generic, unique headlines and file labels', () => {
+  it('offers four role profiles with generic, unique labels and file labels', () => {
     expect(CV_ROLE_LIST).toHaveLength(4)
-    expect(new Set(CV_ROLE_LIST.map((role) => role.headline)).size).toBe(4)
+    expect(new Set(CV_ROLE_LIST.map((role) => role.label)).size).toBe(4)
     expect(new Set(CV_ROLE_LIST.map((role) => role.fileLabel)).size).toBe(4)
     for (const role of CV_ROLE_LIST) {
       expect(role.label.length).toBeGreaterThan(5)
-      expect(role.headline.length).toBeGreaterThan(10)
+      expect('headline' in role).toBe(false)
     }
   })
 
-  it('applies the role headline, file label, and emphasis', () => {
+  it('applies the role emphasis and file label without printing the role on the CV', () => {
     const attempt = makeAttempt([score('ux', 90, 2, 2), score('css', 30, 2, 0)])
     for (const roleId of ['frontend', 'ux', 'qa', 'accessibility'] as const) {
       const { cv } = buildTailoredCv({
@@ -483,12 +497,43 @@ describe('role variants', () => {
       expect(cv.roleId).toBe(roleId)
       expect(cv.roleLabel).toBe(role.label)
       expect(cv.fileLabel).toBe(role.fileLabel)
-      expect(cv.headline).toBe(role.headline)
+      // Switching the target role never changes or injects the CV headline.
+      expect(cv.headline).toBe('Front-End Developer')
+      expect(cv.template).toBe('classic')
       expect(cv.summary).toBe(`${makeDoc().summary} Strongest area: UI/UX fundamentals.`)
+      // None of the printed CV content carries the target role label.
+      const printed = JSON.stringify({
+        headline: cv.headline,
+        summary: cv.summary,
+        skillGroups: cv.skillGroups,
+        development: cv.development,
+        experience: cv.experience,
+        education: cv.education,
+        languages: cv.languages,
+        extraSections: cv.extraSections,
+      })
+      expect(printed).not.toContain(role.label)
       expect(cv.development.at(-1)).toBe(`Currently strengthening: ${TOPIC_BY_ID.css.developing}.`)
       expect(cv.education).toEqual(makeDoc().education)
       expect(cv.languages).toEqual(makeDoc().languages)
     }
+  })
+
+  it('passes the selected template through and falls back to classic for unknown values', () => {
+    for (const template of ['classic', 'modern', 'editorial', 'compact'] as const) {
+      const { cv } = buildTailoredCv({
+        profile: profile({ template }),
+        document: makeDoc(),
+        attempt: null,
+      })!
+      expect(cv.template).toBe(template)
+    }
+    const fallback = buildTailoredCv({
+      profile: profile({ template: 'unknown' as never }),
+      document: makeDoc(),
+      attempt: null,
+    })!
+    expect(fallback.cv.template).toBe('classic')
   })
 })
 
@@ -548,6 +593,13 @@ describe('CV content guarantees', () => {
     expect(roleText).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/)
     expect(roleText).not.toMatch(/https?:\/\//)
     expect(roleText.toLowerCase()).not.toContain('prepwork')
-    expect(DEFAULT_CV_PROFILE).toMatchObject({ name: '', email: '', location: '', phone: '' })
+    expect(DEFAULT_CV_PROFILE).toMatchObject({
+      name: '',
+      headline: '',
+      email: '',
+      location: '',
+      phone: '',
+      template: 'classic',
+    })
   })
 })

@@ -5,6 +5,7 @@ import {
   TOPIC_KEYWORDS,
   countKeywordHits,
 } from '../data/cv'
+import { getCvTemplate } from '../data/cvTemplates'
 import { TOPIC_BY_ID } from '../data/topics'
 import type {
   Attempt,
@@ -16,6 +17,7 @@ import type {
   CvProfile,
   CvRoleId,
   CvSkillGroup,
+  CvTemplateId,
   TopicId,
 } from '../types'
 
@@ -23,7 +25,9 @@ export interface TailoredCv {
   roleId: CvRoleId
   roleLabel: string
   fileLabel: string
+  template: CvTemplateId
   name: string
+  /** Optional headline from the user's own CV; never the target role. */
   headline: string
   email: string
   location: string
@@ -187,6 +191,7 @@ export function buildTailoredCv({ profile, document, attempt }: TailorCvInput): 
   if (!document) return null
 
   const role = CV_ROLES[profile.targetRole]
+  const template = getCvTemplate(profile.template)
   const strongest = getStrongestCvTopics(attempt, 2)
   const weak = getWeakCvTopics(attempt, 3)
   const developingTopics = profile.showDeveloping ? weak : []
@@ -209,17 +214,16 @@ export function buildTailoredCv({ profile, document, attempt }: TailorCvInput): 
   }
 
   const rationale: string[] = []
+  const roleLine = `Target role: ${role.label}. Skill-group order and experience emphasis follow this role, and the role label is never printed on the CV.`
   if (!attempt) {
     rationale.push(
-      `Target role: ${role.label}. The headline, skill-group order, and experience emphasis follow this role.`,
+      roleLine,
       `Your CV content comes from the file “${document.fileName}” and stays in this browser.`,
       'Take a knowledge check and the summary, skill order, and optional “Currently strengthening” line will adapt to your result.',
       'Scores, percentages, and question counts never appear on the CV.',
     )
   } else {
-    rationale.push(
-      `Target role: ${role.label}. The headline, skill-group order, and experience emphasis follow this role.`,
-    )
+    rationale.push(roleLine)
     if (strongest.length > 0) {
       const names = formatList(strongest.map((topic) => TOPIC_BY_ID[topic].shortName))
       rationale.push(
@@ -254,8 +258,9 @@ export function buildTailoredCv({ profile, document, attempt }: TailorCvInput): 
     roleId: role.id,
     roleLabel: role.label,
     fileLabel: role.fileLabel,
+    template: template.id,
     name: profile.name.trim() || document.name.trim() || 'Your Name',
-    headline: role.headline,
+    headline: profile.headline.trim(),
     email: profile.email.trim(),
     location: profile.location.trim(),
     phone: profile.phone.trim(),

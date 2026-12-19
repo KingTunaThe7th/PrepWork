@@ -1,3 +1,4 @@
+import { DEFAULT_CV_TEMPLATE, CV_TEMPLATE_IDS } from '../data/cvTemplates'
 import { QUESTION_BY_ID } from '../data/questions'
 import { TOPIC_IDS } from '../data/topics'
 import type {
@@ -11,6 +12,7 @@ import type {
   CvProfile,
   CvRoleId,
   CvSkillGroup,
+  CvTemplateId,
   Difficulty,
   ModeId,
   PersistedState,
@@ -32,10 +34,12 @@ const CV_ROLES: CvRoleId[] = ['frontend', 'ux', 'qa', 'accessibility']
 /** Nothing personal is pre-filled: contact fields start blank until a CV is uploaded. */
 export const DEFAULT_CV_PROFILE: CvProfile = {
   name: '',
+  headline: '',
   email: '',
   location: '',
   phone: '',
   targetRole: 'frontend',
+  template: DEFAULT_CV_TEMPLATE,
   showDeveloping: false,
 }
 
@@ -190,12 +194,16 @@ function sanitizeProfile(raw: unknown): CvProfile {
   }
   return {
     name: text('name', DEFAULT_CV_PROFILE.name),
+    headline: text('headline', DEFAULT_CV_PROFILE.headline),
     email: text('email', DEFAULT_CV_PROFILE.email),
     location: text('location', DEFAULT_CV_PROFILE.location),
     phone: text('phone', DEFAULT_CV_PROFILE.phone),
     targetRole: CV_ROLES.includes(value.targetRole as CvRoleId)
       ? (value.targetRole as CvRoleId)
       : DEFAULT_CV_PROFILE.targetRole,
+    template: CV_TEMPLATE_IDS.includes(value.template as CvTemplateId)
+      ? (value.template as CvTemplateId)
+      : DEFAULT_CV_PROFILE.template,
     showDeveloping: value.showDeveloping === true,
   }
 }

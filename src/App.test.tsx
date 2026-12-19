@@ -131,13 +131,16 @@ describe('PrepWork app flow', () => {
     expect(screen.getByText('Tailored to latest result')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Latest result' })).toBeInTheDocument()
     expect(screen.getByLabelText(/Full name/i)).toHaveValue('Alex Rivera')
+    expect(screen.getByLabelText(/Headline/i)).toHaveValue('Front-End Developer')
     expect(screen.getByLabelText(/^Email/i)).toHaveValue('alex.rivera@example.com')
     expect(screen.getByLabelText(/^Location/i)).toHaveValue('Example City, Exampleland')
     expect(screen.getByLabelText(/Phone/i)).toHaveValue('')
 
     const paper = document.querySelector('.cv-paper') as HTMLElement
     expect(paper).not.toBeNull()
+    expect(paper).toHaveAttribute('data-template', 'classic')
     expect(paper.textContent).toContain('Alex Rivera')
+    expect(paper.querySelector('.cv-headline')?.textContent).toBe('Front-End Developer')
     expect(paper.textContent).toContain('alex.rivera@example.com')
     expect(paper.textContent).toContain('Example City, Exampleland')
     expect(paper.textContent).toContain('Northwind Studio')
@@ -152,13 +155,29 @@ describe('PrepWork app flow', () => {
     expect(paper.textContent).not.toMatch(/\b(quiz|score|attempt|correct)\b/i)
     expect(paper.textContent).not.toContain('PrepWork')
 
-    // Switching target role updates the headline and re-emphasises experience.
+    // Switching target role re-emphasises experience without printing the role or changing the headline.
     await user.selectOptions(screen.getByLabelText(/Which role are you tailoring for/), 'qa')
-    expect(paper.querySelector('.cv-headline')?.textContent).toBe(CV_ROLES.qa.headline)
+    expect(paper.querySelector('.cv-headline')?.textContent).toBe('Front-End Developer')
+    expect(paper.textContent).not.toContain(CV_ROLES.qa.label)
+    expect(paper.textContent).not.toContain('QA / Test Engineer')
     expect(paper.textContent).not.toMatch(/%/)
     expect(paper.querySelector('.cv-job .cv-bullets li')?.textContent).toMatch(
       /Vitest unit tests|bug reports/,
     )
+
+    // Choosing a template changes the preview style only; a headline can be edited or removed.
+    expect(screen.getByRole('radio', { name: /Classic/ })).toBeChecked()
+    await user.click(screen.getByRole('radio', { name: /Modern/ }))
+    expect(paper).toHaveAttribute('data-template', 'modern')
+    expect(screen.getByRole('radio', { name: /Modern/ })).toBeChecked()
+    expect(paper.textContent).toContain('Alex Rivera')
+    expect(paper.textContent).not.toMatch(/%/)
+
+    const headlineInput = screen.getByLabelText(/Headline/i)
+    await user.clear(headlineInput)
+    expect(paper.querySelector('.cv-headline')).toBeNull()
+    await user.type(headlineInput, 'Product-minded Developer')
+    expect(paper.querySelector('.cv-headline')?.textContent).toBe('Product-minded Developer')
 
     // Phone entered locally appears on the preview; clearing it removes it again.
     const phoneInput = screen.getByLabelText(/Phone/i)
@@ -183,7 +202,13 @@ describe('PrepWork app flow', () => {
     })
     expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}')).toMatchObject({
       settings: { theme: 'dark' },
-      cvProfile: { name: 'Alex Rivera', targetRole: 'qa', showDeveloping: false },
+      cvProfile: {
+        name: 'Alex Rivera',
+        headline: 'Product-minded Developer',
+        targetRole: 'qa',
+        template: 'modern',
+        showDeveloping: false,
+      },
       cvDocument: { fileName: 'alex-rivera-cv.md' },
     })
     await user.click(screen.getAllByRole('button', { name: /Switch to light mode/ })[0])
@@ -206,6 +231,8 @@ describe('PrepWork app flow', () => {
       const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}')
       expect(saved.cvDocument).toBeNull()
       expect(saved.cvProfile.name).toBe('')
+      expect(saved.cvProfile.headline).toBe('')
+      expect(saved.cvProfile.template).toBe('classic')
     })
 
     // History lists the session and clearing everything asks for confirmation.

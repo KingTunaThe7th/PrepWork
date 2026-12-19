@@ -1,84 +1,114 @@
-import { BorderStyle, Document, Packer, Paragraph, TextRun } from 'docx'
+import { AlignmentType, BorderStyle, Document, Packer, Paragraph, TextRun } from 'docx'
+import { getCvTemplate, type CvTemplateDocxStyle } from '../data/cvTemplates'
 import type { TailoredCv } from './cvTailor'
 
-const FONT = 'Arial'
-const INK = '1A1A1A'
-const MUTED = '4B5563'
-const ACCENT = '9A3412'
-const RULE = 'B8B2A7'
-
-function sectionHeading(text: string): Paragraph {
+function sectionHeading(text: string, style: CvTemplateDocxStyle): Paragraph {
   return new Paragraph({
     keepNext: true,
-    spacing: { before: 200, after: 80 },
+    spacing: {
+      before: style.sectionBefore,
+      after: Math.max(40, Math.round(style.sectionBefore * 0.4)),
+    },
     border: {
-      bottom: { style: BorderStyle.SINGLE, size: 4, color: RULE, space: 2 },
+      bottom: { style: BorderStyle.SINGLE, size: 6, color: style.rule, space: 2 },
     },
     children: [
       new TextRun({
         text: text.toUpperCase(),
         bold: true,
-        size: 19,
-        color: INK,
-        font: FONT,
+        size: style.sectionSize,
+        color: style.headingColor,
+        font: style.headingFont,
       }),
     ],
   })
 }
 
-function bullet(text: string): Paragraph {
+function bullet(text: string, style: CvTemplateDocxStyle): Paragraph {
   return new Paragraph({
     bullet: { level: 0 },
-    spacing: { after: 30, line: 260 },
-    children: [new TextRun({ text, size: 20, color: INK, font: FONT })],
+    spacing: { after: style.bulletAfter, line: style.lineSpacing },
+    children: [new TextRun({ text, size: style.bodySize, color: style.ink, font: style.bodyFont })],
   })
 }
 
-/** Builds a single-column, ATS-friendly Word document from the tailored CV. */
+/** Builds a single-column, ATS-friendly Word document styled with the chosen template. */
 export function createCvDocument(cv: TailoredCv): Document {
+  const style = getCvTemplate(cv.template).docx
+  const alignment = style.centered ? AlignmentType.CENTER : undefined
   const children: Paragraph[] = []
 
   children.push(
     new Paragraph({
-      spacing: { after: 20 },
-      children: [new TextRun({ text: cv.name, bold: true, size: 36, color: INK, font: FONT })],
-    }),
-    new Paragraph({
-      spacing: { after: 50 },
-      children: [new TextRun({ text: cv.headline, bold: true, size: 21, color: ACCENT, font: FONT })],
+      alignment,
+      spacing: { after: Math.max(20, Math.round(style.paragraphAfter * 0.5)) },
+      children: [
+        new TextRun({
+          text: style.uppercaseName ? cv.name.toUpperCase() : cv.name,
+          bold: true,
+          size: style.nameSize,
+          color: style.nameColor,
+          font: style.nameFont,
+        }),
+      ],
     }),
   )
+
+  if (cv.headline) {
+    children.push(
+      new Paragraph({
+        alignment,
+        spacing: { after: style.paragraphAfter },
+        children: [
+          new TextRun({
+            text: style.uppercaseHeadline ? cv.headline.toUpperCase() : cv.headline,
+            bold: true,
+            size: style.headlineSize,
+            color: style.accent,
+            font: style.bodyFont,
+          }),
+        ],
+      }),
+    )
+  }
 
   const contact = [cv.location, cv.email, cv.phone].filter(Boolean).join('  |  ')
   if (contact) {
     children.push(
       new Paragraph({
-        spacing: { after: 60 },
-        children: [new TextRun({ text: contact, size: 18, color: MUTED, font: FONT })],
+        alignment,
+        spacing: { after: Math.max(60, style.paragraphAfter) },
+        children: [new TextRun({ text: contact, size: style.metaSize, color: style.muted, font: style.bodyFont })],
       }),
     )
   }
 
   if (cv.summary) {
-    children.push(sectionHeading('Professional Summary'))
+    children.push(sectionHeading('Professional Summary', style))
     children.push(
       new Paragraph({
-        spacing: { after: 40, line: 260 },
-        children: [new TextRun({ text: cv.summary, size: 20, color: INK, font: FONT })],
+        spacing: { after: style.paragraphAfter, line: style.lineSpacing },
+        children: [new TextRun({ text: cv.summary, size: style.bodySize, color: style.ink, font: style.bodyFont })],
       }),
     )
   }
 
   const skillGroups = cv.skillGroups.filter((group) => group.items.length > 0)
   if (skillGroups.length > 0) {
-    children.push(sectionHeading('Technical Skills'))
+    children.push(sectionHeading('Technical Skills', style))
     for (const group of skillGroups) {
       children.push(
         new Paragraph({
-          spacing: { after: 40, line: 260 },
+          spacing: { after: style.paragraphAfter, line: style.lineSpacing },
           children: [
-            new TextRun({ text: `${group.label}: `, bold: true, size: 20, color: INK, font: FONT }),
-            new TextRun({ text: group.items.join('; '), size: 20, color: INK, font: FONT }),
+            new TextRun({
+              text: `${group.label}: `,
+              bold: true,
+              size: style.bodySize,
+              color: style.ink,
+              font: style.bodyFont,
+            }),
+            new TextRun({ text: group.items.join('; '), size: style.bodySize, color: style.ink, font: style.bodyFont }),
           ],
         }),
       )
@@ -86,27 +116,31 @@ export function createCvDocument(cv: TailoredCv): Document {
   }
 
   if (cv.development.length > 0) {
-    children.push(sectionHeading('Professional Development'))
-    for (const line of cv.development) children.push(bullet(line))
+    children.push(sectionHeading('Professional Development', style))
+    for (const line of cv.development) children.push(bullet(line, style))
   }
 
   if (cv.experience.length > 0) {
-    children.push(sectionHeading('Experience'))
+    children.push(sectionHeading('Experience', style))
     cv.experience.forEach((job, index) => {
       const meta = [job.company, job.location].filter(Boolean).join(', ')
       children.push(
         new Paragraph({
           keepNext: true,
-          spacing: { before: index === 0 ? 20 : 110, after: 0, line: 250 },
+          spacing: {
+            before: index === 0 ? Math.round(style.sectionBefore * 0.1) : style.sectionBefore * 0.55,
+            after: 0,
+            line: style.lineSpacing - 10,
+          },
           children: [
-            new TextRun({ text: job.title, bold: true, size: 20, color: INK, font: FONT }),
+            new TextRun({ text: job.title, bold: true, size: style.bodySize, color: style.ink, font: style.bodyFont }),
             ...(meta
               ? [
                   new TextRun({
                     text: `  |  ${meta}`,
-                    size: 20,
-                    color: INK,
-                    font: FONT,
+                    size: style.bodySize,
+                    color: style.ink,
+                    font: style.bodyFont,
                   }),
                 ]
               : []),
@@ -117,32 +151,45 @@ export function createCvDocument(cv: TailoredCv): Document {
         children.push(
           new Paragraph({
             keepNext: true,
-            spacing: { after: 30, line: 250 },
+            spacing: { after: Math.max(20, Math.round(style.paragraphAfter * 0.6)), line: style.lineSpacing - 10 },
             children: [
-              new TextRun({ text: job.dates, italics: true, size: 18, color: MUTED, font: FONT }),
+              new TextRun({
+                text: job.dates,
+                italics: style.italicDates,
+                bold: !style.italicDates,
+                size: style.metaSize,
+                color: style.muted,
+                font: style.bodyFont,
+              }),
             ],
           }),
         )
       }
-      for (const line of job.bullets) children.push(bullet(line))
+      for (const line of job.bullets) children.push(bullet(line, style))
     })
   }
 
   for (const section of cv.extraSections) {
     if (section.lines.length === 0) continue
-    children.push(sectionHeading(section.title))
-    for (const line of section.lines) children.push(bullet(line))
+    children.push(sectionHeading(section.title, style))
+    for (const line of section.lines) children.push(bullet(line, style))
   }
 
   if (cv.education.length > 0) {
-    children.push(sectionHeading('Education'))
+    children.push(sectionHeading('Education', style))
     for (const entry of cv.education) {
       children.push(
         new Paragraph({
           keepNext: true,
-          spacing: { after: 0, line: 250 },
+          spacing: { after: 0, line: style.lineSpacing - 10 },
           children: [
-            new TextRun({ text: entry.qualification, bold: true, size: 20, color: INK, font: FONT }),
+            new TextRun({
+              text: entry.qualification,
+              bold: true,
+              size: style.bodySize,
+              color: style.ink,
+              font: style.bodyFont,
+            }),
           ],
         }),
       )
@@ -150,8 +197,11 @@ export function createCvDocument(cv: TailoredCv): Document {
       if (detail) {
         children.push(
           new Paragraph({
-            spacing: { after: 70, line: 250 },
-            children: [new TextRun({ text: detail, size: 20, color: INK, font: FONT })],
+            spacing: {
+              after: Math.max(30, Math.round(style.paragraphAfter * 1.2)),
+              line: style.lineSpacing - 10,
+            },
+            children: [new TextRun({ text: detail, size: style.bodySize, color: style.ink, font: style.bodyFont })],
           }),
         )
       }
@@ -159,18 +209,18 @@ export function createCvDocument(cv: TailoredCv): Document {
   }
 
   if (cv.languages.length > 0) {
-    children.push(sectionHeading('Languages'))
+    children.push(sectionHeading('Languages', style))
     children.push(
       new Paragraph({
-        spacing: { after: 40, line: 250 },
+        spacing: { after: style.paragraphAfter, line: style.lineSpacing - 10 },
         children: [
           new TextRun({
             text: cv.languages
               .map((item) => (item.level ? `${item.language} — ${item.level}` : item.language))
               .join('  |  '),
-            size: 20,
-            color: INK,
-            font: FONT,
+            size: style.bodySize,
+            color: style.ink,
+            font: style.bodyFont,
           }),
         ],
       }),
@@ -184,8 +234,8 @@ export function createCvDocument(cv: TailoredCv): Document {
     styles: {
       default: {
         document: {
-          run: { font: FONT, size: 20, color: INK },
-          paragraph: { spacing: { after: 40, line: 250 } },
+          run: { font: style.bodyFont, size: style.bodySize, color: style.ink },
+          paragraph: { spacing: { after: style.paragraphAfter, line: style.lineSpacing } },
         },
       },
     },
@@ -193,7 +243,12 @@ export function createCvDocument(cv: TailoredCv): Document {
       {
         properties: {
           page: {
-            margin: { top: 680, bottom: 680, left: 820, right: 820 },
+            margin: {
+              top: style.marginTwip,
+              bottom: style.marginTwip,
+              left: style.marginTwip,
+              right: style.marginTwip,
+            },
           },
         },
         children,
@@ -209,7 +264,8 @@ export function cvToDocxBlob(cv: TailoredCv): Promise<Blob> {
 
 export function cvToMarkdown(cv: TailoredCv): string {
   const lines: string[] = []
-  lines.push(`# ${cv.name}`, '', `**${cv.headline}**`, '')
+  lines.push(`# ${cv.name}`, '')
+  if (cv.headline) lines.push(`**${cv.headline}**`, '')
   const contact = [cv.location, cv.email, cv.phone].filter(Boolean).join(' | ')
   if (contact) lines.push(contact, '')
   if (cv.summary) lines.push('## Professional Summary', '', cv.summary, '')

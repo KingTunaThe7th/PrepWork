@@ -98,13 +98,20 @@ export type Theme = 'light' | 'dark'
 
 export type CvRoleId = 'frontend' | 'ux' | 'qa' | 'accessibility'
 
+export type CvTemplateId = 'classic' | 'modern' | 'editorial' | 'compact'
+
 /** Contact fields and preferences edited in CV Studio. Blank until the user provides them. */
 export interface CvProfile {
   name: string
+  /** Optional headline printed under the name. Comes from the uploaded CV, never the target role. */
+  headline: string
   email: string
   location: string
   phone: string
+  /** Used only to prioritise skill groups and experience bullets; never printed on the CV. */
   targetRole: CvRoleId
+  /** Visual style for the preview, print output, and Word export. */
+  template: CvTemplateId
   showDeveloping: boolean
 }
 
