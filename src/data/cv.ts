@@ -205,6 +205,18 @@ export const TOPIC_KEYWORDS: Record<TopicId, string[]> = {
     'presentation',
     'training',
   ],
+  hospitality: [
+    'guest',
+    'hospitality',
+    'front desk',
+    'reception',
+    'customer service',
+    'housekeeping',
+    'reservation',
+    'check-in',
+    'concierge',
+    'food safety',
+  ],
 }
 
 /**

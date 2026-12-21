@@ -483,8 +483,8 @@ describe('addAttemptToState', () => {
 })
 
 describe('question bank sanity for storage sanitization', () => {
-  it('uses unique ids across all 78 questions', () => {
-    expect(QUESTIONS).toHaveLength(78)
-    expect(Object.keys(QUESTION_BY_ID)).toHaveLength(78)
+  it('uses unique ids across all 88 questions', () => {
+    expect(QUESTIONS).toHaveLength(88)
+    expect(Object.keys(QUESTION_BY_ID)).toHaveLength(88)
   })
 })

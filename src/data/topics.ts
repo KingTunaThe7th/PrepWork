@@ -100,6 +100,14 @@ export const TOPICS: Topic[] = [
     strength: 'cross-functional communication',
     developing: 'cross-functional collaboration',
   },
+  {
+    id: 'hospitality',
+    name: 'Customer service & hospitality',
+    shortName: 'Hospitality',
+    blurb: 'Guest recovery, front-desk service, food safety, accessibility, payments, and hotel metrics.',
+    strength: 'customer service and hospitality',
+    developing: 'guest recovery and hospitality operations',
+  },
 ]
 
 export const TOPIC_BY_ID = Object.fromEntries(

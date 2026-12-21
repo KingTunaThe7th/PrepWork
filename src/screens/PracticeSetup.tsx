@@ -86,7 +86,7 @@ export function PracticeSetup({
           </h1>
           <p className="lede">
             Pick a format, narrow the topics if you want, and test yourself with instant
-            explanations. Every question comes from the 78-question bank.
+            explanations. Every question comes from the {QUESTIONS.length}-question bank.
           </p>
         </div>
       </header>

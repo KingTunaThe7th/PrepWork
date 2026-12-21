@@ -10,6 +10,7 @@ export type TopicId =
   | 'testing'
   | 'security'
   | 'workplace'
+  | 'hospitality'
 
 export type Difficulty = 'foundation' | 'intermediate' | 'advanced'
 

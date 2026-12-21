@@ -9,6 +9,7 @@ import {
   Sparkles,
   Target,
 } from 'lucide-react'
+import { QUESTIONS } from '../data/questions'
 import { RESOURCES } from '../data/resources'
 import { TOPICS, TOPIC_BY_ID } from '../data/topics'
 import {
@@ -107,11 +108,11 @@ export function Dashboard({ attempts, activeSession, onResume, onDiscard }: Dash
             ) : (
               <>
                 <div className="hero-numbers">
-                  <span className="hero-big">78</span>
+                  <span className="hero-big">{QUESTIONS.length}</span>
                   <span className="hero-big-label">questions</span>
                 </div>
                 <div className="hero-facts">
-                  <span>11 topics</span>
+                  <span>{TOPICS.length} topics</span>
                   <span>Explanations included</span>
                   <span>CV tailoring</span>
                 </div>
@@ -202,8 +203,8 @@ export function Dashboard({ attempts, activeSession, onResume, onDiscard }: Dash
             <div>
               <h3>No topic data yet</h3>
               <p>
-                A Quick check takes about five minutes and spans all 11 topics. You will get an
-                explanation for every answer, right or wrong.
+                A Quick check takes about five minutes and spans all {TOPICS.length} topics. You
+                will get an explanation for every answer, right or wrong.
               </p>
             </div>
             <a className="btn btn-primary" href="#/practice">

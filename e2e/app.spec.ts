@@ -200,6 +200,17 @@ test.describe('PrepWork desktop flows', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Build a session')
     await expectNoAxeViolations(page, 'practice setup')
 
+    // The customer service & hospitality topic is available as its own practice filter.
+    await page.getByRole('button', { name: 'Customer service & hospitality', exact: true }).click()
+    await expect(page.locator('.start-summary')).toContainText('10 questions')
+    await expect(page.locator('.start-note')).toContainText('match this filter')
+    await page.getByRole('button', { name: 'Advanced', exact: true }).click()
+    await expect(page.locator('.start-summary')).toContainText('2 questions')
+    await expect(page.getByRole('button', { name: 'Start session' })).toBeEnabled()
+    await page.getByRole('button', { name: 'All levels', exact: true }).click()
+    await page.getByRole('button', { name: 'Customer service & hospitality', exact: true }).click()
+    await expect(page.locator('.start-summary')).toContainText('12 questions')
+
     // Topic filter narrows the pool; Security has 4 questions so the summary adapts.
     await page.getByRole('button', { name: 'Web security', exact: true }).click()
     await expect(page.locator('.start-summary')).toContainText('4 questions')

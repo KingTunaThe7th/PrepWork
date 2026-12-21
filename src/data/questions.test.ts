@@ -16,13 +16,14 @@ const EXPECTED_TOPIC_COUNTS: Record<TopicId, number> = {
   testing: 6,
   security: 4,
   workplace: 6,
+  hospitality: 10,
 }
 
 describe('topic metadata', () => {
-  it('defines 11 topics with complete copy and phrases', () => {
-    expect(TOPICS).toHaveLength(11)
+  it('defines 12 topics with complete copy and phrases', () => {
+    expect(TOPICS).toHaveLength(12)
     expect(TOPIC_IDS).toEqual(TOPICS.map((topic) => topic.id))
-    expect(Object.keys(TOPIC_BY_ID)).toHaveLength(11)
+    expect(Object.keys(TOPIC_BY_ID)).toHaveLength(12)
     for (const topic of TOPICS) {
       expect(topic.name.length).toBeGreaterThan(2)
       expect(topic.shortName.length).toBeGreaterThan(1)
@@ -36,23 +37,23 @@ describe('topic metadata', () => {
 })
 
 describe('question bank', () => {
-  it('contains exactly 78 questions spread across all 11 topics', () => {
-    expect(QUESTIONS).toHaveLength(78)
+  it('contains exactly 88 questions spread across all 12 topics', () => {
+    expect(QUESTIONS).toHaveLength(88)
     for (const topic of TOPICS) {
       const count = QUESTIONS.filter((question) => question.topic === topic.id).length
       expect(count, `${topic.id} count`).toBe(EXPECTED_TOPIC_COUNTS[topic.id])
       expect(count).toBeGreaterThan(0)
     }
     const counted = Object.values(EXPECTED_TOPIC_COUNTS).reduce((sum, count) => sum + count, 0)
-    expect(counted).toBe(78)
+    expect(counted).toBe(88)
   })
 
   it('has unique, stable ids and unique prompts', () => {
     const ids = QUESTIONS.map((question) => question.id)
-    expect(new Set(ids).size).toBe(78)
-    expect(Object.keys(QUESTION_BY_ID)).toHaveLength(78)
+    expect(new Set(ids).size).toBe(88)
+    expect(Object.keys(QUESTION_BY_ID)).toHaveLength(88)
     const prompts = QUESTIONS.map((question) => question.prompt.trim().toLowerCase())
-    expect(new Set(prompts).size).toBe(78)
+    expect(new Set(prompts).size).toBe(88)
     for (const question of QUESTIONS) {
       expect(QUESTION_BY_ID[question.id]).toBe(question)
     }
@@ -87,8 +88,8 @@ describe('question bank', () => {
   it('covers single choice, true/false and at least one multi-select question', () => {
     const types = new Set(QUESTIONS.map((question) => question.type))
     expect(types).toEqual(new Set(['single', 'multiple', 'boolean']))
-    expect(QUESTIONS.filter((question) => question.type === 'multiple')).toHaveLength(1)
-    expect(QUESTIONS.filter((question) => question.type === 'boolean')).toHaveLength(2)
+    expect(QUESTIONS.filter((question) => question.type === 'multiple')).toHaveLength(2)
+    expect(QUESTIONS.filter((question) => question.type === 'boolean')).toHaveLength(3)
     for (const question of QUESTIONS.filter((item) => item.type === 'boolean')) {
       expect(question.options.map((option) => option.text)).toEqual(['True', 'False'])
     }
@@ -97,9 +98,9 @@ describe('question bank', () => {
   it('uses all three difficulty levels with labels', () => {
     const counts: Record<Difficulty, number> = { foundation: 0, intermediate: 0, advanced: 0 }
     for (const question of QUESTIONS) counts[question.difficulty] += 1
-    expect(counts.foundation).toBe(34)
-    expect(counts.intermediate).toBe(41)
-    expect(counts.advanced).toBe(3)
+    expect(counts.foundation).toBe(38)
+    expect(counts.intermediate).toBe(45)
+    expect(counts.advanced).toBe(5)
     expect(Object.keys(counts)).toEqual(Object.keys(DIFFICULTY_LABELS))
   })
 

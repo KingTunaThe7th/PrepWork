@@ -1,12 +1,12 @@
 # PrepWork
 
-PrepWork is a browser-only interview prep app for web development, front-end, and UI/UX roles. It tests your knowledge across 11 topics, shows where your gaps are, and then re-emphasises **a CV you upload** around your result — without inventing experience, projects, or scores.
+PrepWork is a browser-only interview prep app for web development, front-end, UI/UX, and customer service/hospitality roles. It tests your knowledge across 12 topics, shows where your gaps are, and then re-emphasises **a CV you upload** around your result — without inventing experience, projects, or scores.
 
 Nothing personal is bundled with the app. CV Studio starts completely empty and only shows, tailors, and exports the CV file you provide. Everything runs in your browser: there is no backend, no account, and no analytics.
 
 ## What it does
 
-- **Diagnostic quiz** — 78 original questions across 11 topics, every one with an explanation and a source to read next. Difficulty is weighted (foundation 1×, intermediate 1.25×, advanced 1.5×) for the headline score.
+- **Diagnostic quiz** — 88 original questions across 12 topics (including customer service & hospitality), every one with an explanation and a source to read next. Difficulty is weighted (foundation 1×, intermediate 1.25×, advanced 1.5×) for the headline score.
 - **Five session modes** — Quick check (12), Standard (24), Full mock (48), Topic drill (12, filtered to topics you choose), and Smart practice (12, weighted toward your recent weak topics and previously missed questions).
 - **Practice setup** — filter by topic and difficulty, see how many questions match before you start, and optionally run a 45-second timer per question. Impossible filter combinations are disabled with an explanation.
 - **Focused quiz runner** — keyboard-first (digits to answer, Enter to submit/advance, `F` to flag), explanations after every answer, readable references, progress tracking, exit with save/resume, and a confirmation before discarding.
@@ -81,9 +81,10 @@ The app uses hash routing so it works from any static host or sub-path:
 | Testing & QA | 6 |
 | Web security | 4 |
 | Workplace scenarios | 6 |
-| **Total** | **78** |
+| Customer service & hospitality | 10 |
+| **Total** | **88** |
 
-Question data lives in `src/data/questions/` (`frontend.ts`, `engineering.ts`, `design.ts`, `workplace.ts`). Each question has a stable `id`, topic, difficulty, single/multiple/boolean type, options, correct option ids, an explanation, and a reference URL. The test suite checks ids are unique, correct answers exist, explanations/references are present, and every topic has coverage.
+Question data lives in `src/data/questions/` (`frontend.ts`, `engineering.ts`, `design.ts`, `workplace.ts`, `hospitality.ts`). Each question has a stable `id`, topic, difficulty, single/multiple/boolean type, options, correct option ids, an explanation, and a reference URL. The test suite checks ids are unique, correct answers exist, explanations/references are present, and every topic has coverage.
 
 ## CV Studio
 
@@ -178,8 +179,8 @@ src/
   App.tsx                  routing and app state
   components/              Layout, CvPaper, ConfirmDialog, shared UI
   data/
-    topics.ts              11 topics, names, blurbs, strength phrases
-    questions/             78 questions split by subject area
+    topics.ts              12 topics, names, blurbs, strength phrases
+    questions/             88 questions split by subject area
     resources.ts           recommended reading/practice per topic
     cv.ts                  generic role definitions and keyword maps (no personal data)
     cvTemplates.ts         built-in CV templates and their Word-export styling

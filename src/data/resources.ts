@@ -93,4 +93,12 @@ export const RESOURCES: Record<TopicId, TopicResources> = {
       { title: 'Google SRE — Postmortem culture', url: 'https://sre.google/sre-book/postmortem-culture/', kind: 'Read' },
     ],
   },
+  hospitality: {
+    idea: 'Write a short service-recovery plan for a front desk: how to acknowledge a complaint in the first 30 seconds, who can approve a room move, and what to record in the shift handover. Then practise saying it out loud.',
+    resources: [
+      { title: 'Stayntouch — Hotel front desk check-in procedure checklist', url: 'https://www.stayntouch.com/articles/hotel-check-in-procedure-checklist', kind: 'Read' },
+      { title: 'EHL Insights — Customer service recovery', url: 'https://insights.ehl.edu/customer-service-recovery-program', kind: 'Read' },
+      { title: 'FoodSafety.gov — Safe minimum internal temperatures', url: 'https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures', kind: 'Reference' },
+    ],
+  },
 }

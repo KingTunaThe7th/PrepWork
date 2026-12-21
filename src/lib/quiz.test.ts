@@ -178,8 +178,8 @@ describe('createId and shuffle', () => {
 
 describe('question filtering and selection', () => {
   it('returns all questions when filters are empty', () => {
-    expect(countMatchingQuestions(baseConfig(), QUESTIONS)).toBe(78)
-    expect(filterQuestions(QUESTIONS, baseConfig())).toHaveLength(78)
+    expect(countMatchingQuestions(baseConfig(), QUESTIONS)).toBe(88)
+    expect(filterQuestions(QUESTIONS, baseConfig())).toHaveLength(88)
   })
 
   it('filters by topic and difficulty together', () => {
@@ -213,7 +213,7 @@ describe('question filtering and selection', () => {
     expect(countMatchingQuestions(impossible, QUESTIONS)).toBe(0)
   })
 
-  it('fills a full mock from the whole bank of 78 without duplicates', () => {
+  it('fills a full mock from the whole bank of 88 without duplicates', () => {
     const picked = selectQuestions(baseConfig({ mode: 'full' }), QUESTIONS, [], rngFrom(99))
     expect(picked).toHaveLength(48)
     expect(new Set(picked.map((q) => q.id)).size).toBe(48)
